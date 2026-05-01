@@ -1,0 +1,85 @@
+.ms-capture-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.15);
+  pointer-events: none;
+  z-index: 999999;
+}
+
+.ms-capture-interaction {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: transparent;
+  pointer-events: auto;
+  z-index: 1000001;
+  cursor: crosshair;
+}
+
+.ms-element-highlighter {
+  position: fixed;
+  border: 2px solid #3b82f6;
+  background-color: rgba(59, 130, 246, 0.15);
+  pointer-events: none;
+  z-index: 1000000;
+  display: none;
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.3);
+  transition: all 0.1s ease-out;
+}
+
+.ms-toast {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-100px);
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 14px;
+  z-index: 1000002;
+  opacity: 0;
+  transition: all 0.3s ease-out;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.ms-toast-show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+.ms-toast-success {
+  background-color: #10b981;
+  color: white;
+}
+
+.ms-toast-error {
+  background-color: #ef4444;
+  color: white;
+}
+
+.ms-toast-warning {
+  background-color: #f59e0b;
+  color: white;
+}
+
+.ms-toast-info {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.ms-toast strong {
+  font-weight: 600;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.ms-toast small {
+  font-size: 12px;
+  opacity: 0.9;
+  word-break: break-all;
+}

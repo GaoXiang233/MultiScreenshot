@@ -1,430 +1,700 @@
-// 添加选择器测试按钮事件监听器
-// 保存设置到本地存储
-function saveSettings() {
-  const settings = {
-    loopCount: document.getElementById('loopCount').value,
-    loopUntilEnd: document.getElementById('loopUntilEnd').checked,
-    nextButtonSelector: document.getElementById('nextButtonSelector').value,
-    endElementSelector: document.getElementById('endElementSelector').value
-  };
-  localStorage.setItem('gaoyaShicaoSettings', JSON.stringify(settings));
-}
+(function() {
+  'use strict';
 
-// 从本地存储加载设置
-function loadSettings() {
-  const settingsJson = localStorage.getItem('gaoyaShicaoSettings');
-  if (settingsJson) {
-    try {
-      const settings = JSON.parse(settingsJson);
-      if (settings.loopCount) document.getElementById('loopCount').value = settings.loopCount;
-      if (settings.loopUntilEnd !== undefined) document.getElementById('loopUntilEnd').checked = settings.loopUntilEnd;
-      if (settings.nextButtonSelector) document.getElementById('nextButtonSelector').value = settings.nextButtonSelector;
-      if (settings.endElementSelector) document.getElementById('endElementSelector').value = settings.endElementSelector;
-    } catch (e) {
-      console.error('加载设置失败:', e);
-    }
-  }
-}
+  const PopupController = {
+    currentTab: null,
+    screenshots: [],
+    isRunning: false,
+    isPaused: false,
+    isStopped: false,
+    currentIndex: 0,
+    totalCount: 0,
+    startTime: 0,
+    retryCount: 0,
 
-function setupSelectorTestButtons() {
-  // 下一题按钮选择器 - 元素捕获功能
-  document.getElementById('nextButtonArrow').addEventListener('click', () => startElementCapture('nextButton'));
+    elements: {},
 
-  // 终止元素选择器 - 元素捕获功能
-  document.getElementById('endElementArrow').addEventListener('click', () => startElementCapture('endElement'));
-}
-
-document.getElementById('screenshotBtn').addEventListener('click', () => {
-  // 获取循环次数、复选框状态和选择器
-  const loopCountInput = document.getElementById('loopCount');
-  const loopCount = parseInt(loopCountInput.value) || 2;
-  const loopUntilEndCheckbox = document.getElementById('loopUntilEnd');
-  const loopUntilEnd = loopUntilEndCheckbox.checked;
-  const nextButtonSelector = document.getElementById('nextButtonSelector').value;
-  const endElementSelector = document.getElementById('endElementSelector').value;
-
-  // 获取当前活动标签页
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    const tab = tabs[0];
-
-    // 开始循环截图
-    startLoopScreenshot(tab, loopCount, loopUntilEnd, nextButtonSelector, endElementSelector);
-  });
-});
-
-// 检测是否存在终止元素
-// 检测是否存在终止元素
-function checkIfEnd(tab, endElementSelector, callback) {
-  chrome.scripting.executeScript({
-    target: { tabId: tab.id },
-    func: (selector) => {
-      // 查找终止元素
-      const endElement = document.querySelector(selector);
-      return endElement !== null;
+    init() {
+      console.log('MultiScreenshot Popup initialized');
+      this.cacheElements();
+      this.setupEventListeners();
+      this.loadSettings();
+      this.setupMessageListeners();
+      this.setupGlobalErrorHandlers();
     },
-    args: [endElementSelector]
-  }, (results) => {
-    if (chrome.runtime.lastError) {
-      console.error('执行脚本失败:', chrome.runtime.lastError);
-      callback(false);
-      return;
-    }
 
-    // 结果在results[0].result中
-    callback(results[0].result);
-  });
-}
+    cacheElements() {
+      this.elements = {
+        screenshotBtn: document.getElementById('screenshotBtn'),
+        screenshotBtnRunning: document.getElementById('screenshotBtnRunning'),
+        pauseBtn: document.getElementById('pauseBtn'),
+        stopBtn: document.getElementById('stopBtn'),
+        mainBtnGroup: document.getElementById('mainBtnGroup'),
+        runningControls: document.getElementById('runningControls'),
+        progressSection: document.getElementById('progressSection'),
+        progressIndicator: document.getElementById('progressIndicator'),
+        progressStatus: document.getElementById('progressStatus'),
+        progressCount: document.getElementById('progressCount'),
+        progressFill: document.getElementById('progressFill'),
+        runningStatus: document.getElementById('runningStatus'),
+        
+        loopCount: document.getElementById('loopCount'),
+        loopUntilEnd: document.getElementById('loopUntilEnd'),
+        screenshotInterval: document.getElementById('screenshotInterval'),
+        enableRetry: document.getElementById('enableRetry'),
+        maxRetries: document.getElementById('maxRetries'),
+        retrySettings: document.getElementById('retrySettings'),
+        
+        nextButtonSelector: document.getElementById('nextButtonSelector'),
+        endElementSelector: document.getElementById('endElementSelector'),
+        nextButtonPick: document.getElementById('nextButtonPick'),
+        endElementPick: document.getElementById('endElementPick'),
+        
+        imageFormat: document.getElementById('imageFormat'),
+        compressionQuality: document.getElementById('compressionQuality'),
+        qualityValue: document.getElementById('qualityValue'),
+        mergeLongImage: document.getElementById('mergeLongImage'),
+        enableCompression: document.getElementById('enableCompression'),
+        
+        settingsBtn: document.getElementById('settingsBtn'),
+        helpBtn: document.getElementById('helpBtn'),
+        statusMessage: document.getElementById('statusMessage')
+      };
+    },
 
-// 开始循环截图
-function startLoopScreenshot(tab, loopCount, loopUntilEnd, nextButtonSelector, endElementSelector) {
-  // 初始化索引
-  let currentIndex = 1;
-
-  // 执行第一轮截图
-  takeScreenshot(tab, currentIndex);
-
-  // 定义循环函数
-  function continueLoop() {
-    currentIndex++;
-
-    if (loopUntilEnd) {
-      // 循环到终止模式：先检测是否终止
-      checkIfEnd(tab, endElementSelector, (isEnd) => {
-        if (!isEnd) {
-          // 没有终止，执行翻页
-          clickNextButton(tab, nextButtonSelector, () => {
-            // 翻页后等待2秒再截图
-            setTimeout(() => {
-              takeScreenshot(tab, currentIndex);
-              continueLoop();
-            }, 2000);
-          });
-        } else {
-          console.log('已检测到终止元素，停止循环');
+    setupEventListeners() {
+      this.elements.screenshotBtn.addEventListener('click', () => this.startScreenshot());
+      this.elements.pauseBtn.addEventListener('click', () => this.togglePause());
+      this.elements.stopBtn.addEventListener('click', () => this.stopScreenshot());
+      
+      this.elements.nextButtonPick.addEventListener('click', () => this.startElementCapture('nextButton'));
+      this.elements.endElementPick.addEventListener('click', () => this.startElementCapture('endElement'));
+      
+      this.elements.enableRetry.addEventListener('change', (e) => {
+        this.elements.retrySettings.style.display = e.target.checked ? 'block' : 'none';
+        this.saveSettings();
+      });
+      
+      this.elements.compressionQuality.addEventListener('input', (e) => {
+        this.elements.qualityValue.textContent = e.target.value + '%';
+      });
+      
+      const autoSaveInputs = [
+        'loopCount', 'loopUntilEnd', 'screenshotInterval', 
+        'enableRetry', 'maxRetries', 'nextButtonSelector',
+        'endElementSelector', 'imageFormat', 'compressionQuality',
+        'mergeLongImage', 'enableCompression'
+      ];
+      
+      autoSaveInputs.forEach(id => {
+        const el = this.elements[id];
+        if (el) {
+          const eventType = el.type === 'checkbox' ? 'change' : 'input';
+          el.addEventListener(eventType, () => this.saveSettings());
         }
       });
-    } else if (currentIndex <= loopCount) {
-      // 按次数循环模式：翻页
-      clickNextButton(tab, nextButtonSelector, () => {
-        // 翻页后等待2秒再截图
-        setTimeout(() => {
-          takeScreenshot(tab, currentIndex);
-          continueLoop();
-        }, 2000);
+      
+      this.elements.settingsBtn.addEventListener('click', () => {
+        chrome.tabs.create({ url: 'chrome://settings/downloads' });
       });
-    }
-  }
-
-  // 第一轮截图完成后，启动循环
-  setTimeout(continueLoop, 1000);
-}
-
-// 截图函数
-// 截图函数
-function takeScreenshot(tab, index) {
-  chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }, (dataUrl) => {
-    if (chrome.runtime.lastError) {
-      console.error(chrome.runtime.lastError);
-      alert('截图失败: ' + chrome.runtime.lastError.message);
-      return;
-    }
-
-    // 获取标签页标题
-    const title = tab.title || 'untitled';
-    // 截取标题前10个字符
-    // 只替换文件名中不允许的特殊字符
-    const shortTitle = title.substring(0, 10).replace(/[\/:*?"<>|]/g, '_');
-    // 生成时间戳
-    const timestamp = new Date().getTime();
-
-    // 处理截图并下载
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    const img = new Image();
-
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
-
-      const link = document.createElement('a');
-      // 新的文件名格式: 标题前10字符_截图序号_时间戳.png
-      link.download = `${shortTitle}_${index}_${timestamp}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    };
-
-    img.src = dataUrl;
-  });
-}
-
-// 页面加载完成后初始化选择器测试按钮
-// 为输入框添加变化事件监听器
-document.addEventListener('DOMContentLoaded', () => {
-  setupSelectorTestButtons();
-  loadSettings(); // 加载保存的设置
-
-  // 打开浏览器下载设置按钮
-  const settingsBtn = document.getElementById('settingsBtn');
-  if (settingsBtn) {
-    settingsBtn.addEventListener('click', () => {
-      chrome.tabs.create({ url: 'chrome://settings/downloads' });
-    });
-  }
-
-  // 帮助对话框功能
-  const helpBtn = document.getElementById('helpBtn');
-
-  if (helpBtn) {
-    // 点击问号按钮打开新窗口显示帮助图片
-    helpBtn.addEventListener('click', () => {
-      // 获取当前扩展的根目录路径
-      const extensionUrl = chrome.runtime.getURL('downloadHelp.html');
-      // 打开新窗口显示帮助页面
-      chrome.windows.create({
-        url: extensionUrl,
-        type: 'popup',
-        width: 800,
-        height: 600,
-        left: Math.floor((screen.width - 800) / 2),
-        top: Math.floor((screen.height - 600) / 2)
-      });
-    });
-  }
-
-  // 添加输入框变化事件监听
-  document.getElementById('loopCount').addEventListener('change', saveSettings);
-  document.getElementById('loopUntilEnd').addEventListener('change', saveSettings);
-  document.getElementById('nextButtonSelector').addEventListener('change', saveSettings);
-  document.getElementById('endElementSelector').addEventListener('change', saveSettings);
-
-  // 添加消息监听器，接收CSS选择器和错误消息
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.action === 'setSelector') {
-    const selectorType = request.selectorType || 'nextButton';
-    const inputElement = document.getElementById(selectorType === 'endElement' ? 'endElementSelector' : 'nextButtonSelector');
-    if (inputElement) {
-      inputElement.value = request.selector;
-      saveSettings(); // 保存新的选择器
-      console.log(`已更新${selectorType}选择器:`, request.selector);
-    }
-  } else if (request.action === 'nextButtonNotFound') {
-    // 显示错误消息
-    alert(request.message);
-    console.error('错误:', request.message);
-  }
-});
-});
-
-// 开始元素捕获
-function startElementCapture(selectorType = 'nextButton') {
-  console.log('开始捕获', selectorType);
-  
-  // 不隐藏popup页面，以便接收消息
-  // window.close();
-  
-  // 获取当前活动标签页
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    const tab = tabs[0];
-    
-    // 在标签页中注入捕获脚本
-    chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: (selectorType) => {
-        // 创建浮层 - 半透明灰色背景，防止用户误操作
-        const overlay = document.createElement('div');
-        overlay.id = 'element-capture-overlay';
-        overlay.style.cssText = `
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          background-color: rgba(0, 0, 0, 0.3);
-          pointer-events: none;
-          z-index: 9999;
-        `;
-        document.body.appendChild(overlay);
-        
-        // 创建顶层交互层 - 用于捕获点击事件
-        const interactionLayer = document.createElement('div');
-        interactionLayer.id = 'element-capture-interaction';
-        interactionLayer.style.cssText = `
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          background-color: transparent;
-          pointer-events: auto;
-          z-index: 10001;
-          cursor: crosshair;
-        `;
-        document.body.appendChild(interactionLayer);
-        
-        // 创建高亮元素
-        const highlighter = document.createElement('div');
-        highlighter.id = 'element-highlighter';
-        highlighter.style.cssText = `
-          position: fixed;
-          border: 2px solid red;
-          background-color: rgba(255, 0, 0, 0.2);
-          pointer-events: none;
-          z-index: 10000;
-          display: none;
-        `;
-        document.body.appendChild(highlighter);
-        
-        // 鼠标移动事件处理
-        document.addEventListener('mousemove', (e) => {
-          // 忽略交互层，获取下方的元素
-          interactionLayer.style.pointerEvents = 'none';
-          const element = document.elementFromPoint(e.clientX, e.clientY);
-          interactionLayer.style.pointerEvents = 'auto';
-          
-          if (element && element !== overlay && element !== highlighter) {
-            const rect = element.getBoundingClientRect();
-            highlighter.style.left = `${rect.left}px`;
-            highlighter.style.top = `${rect.top}px`;
-            highlighter.style.width = `${rect.width}px`;
-            highlighter.style.height = `${rect.height}px`;
-            highlighter.style.display = 'block';
-          } else {
-            highlighter.style.display = 'none';
-          }
+      
+      this.elements.helpBtn.addEventListener('click', () => {
+        const extensionUrl = chrome.runtime.getURL('downloadHelp.html');
+        chrome.windows.create({
+          url: extensionUrl,
+          type: 'popup',
+          width: 800,
+          height: 600
         });
+      });
+    },
+
+    setupMessageListeners() {
+      chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+        console.log('Popup received message:', request.action);
         
-        // 生成CSS选择器函数
-        function generateCSSSelector(element) {
-          if (!element || !element.tagName) return '';
-          
-          // 基础选择器：标签名
-          let selector = element.tagName.toLowerCase();
-          
-          // 添加ID选择器
-          if (element.id) {
-            selector += `#${element.id}`;
-            return selector;
+        try {
+          switch (request.action) {
+            case 'setSelector':
+              this.handleSelectorReceived(request.selector, request.selectorType);
+              sendResponse({ status: 'ok' });
+              break;
+            case 'nextButtonNotFound':
+              this.showToast(request.message, 'error');
+              sendResponse({ status: 'ok' });
+              break;
+            case 'taskStarted':
+            case 'taskPaused':
+            case 'taskResumed':
+            case 'taskStopped':
+              sendResponse({ status: 'ok' });
+              break;
+            default:
+              sendResponse({ error: 'Unknown action' });
           }
-          
-          // 添加类选择器
-          if (element.classList.length) {
-            const classes = Array.from(element.classList).join('.');
-            selector += `.${classes}`;
-          }
-          
-          // 添加data-v属性选择器（Vue组件常用）
-          const dataVAttrs = Array.from(element.attributes)
-            .filter(attr => attr.name.startsWith('data-v-'))
-            .map(attr => `[${attr.name}]`)
-            .join('');
-          selector += dataVAttrs;
-
-          // 添加有意义的属性选择器（如name、type、value等）
-          const meaningfulAttrs = Array.from(element.attributes)
-            .filter(attr => ['name', 'type', 'value', 'placeholder', 'title', 'alt', 'href', 'onclick'].includes(attr.name))
-            .map(attr => `[${attr.name}="${attr.value.replace(/"/g, '\\"')}"]`)
-            .join('');
-          selector += meaningfulAttrs;
-
-          // 如果选择器不够唯一，添加父元素信息
-          if (document.querySelectorAll(selector).length > 1 && element.parentElement) {
-            const parentSelector = generateCSSSelector(element.parentElement);
-            if (parentSelector) {
-              selector = `${parentSelector} > ${selector}`;
-            }
-          }
-
-          return selector;
+        } catch (error) {
+          console.error('Popup message handler error:', error);
+          sendResponse({ error: error.message });
         }
+        
+        return true;
+      });
+    },
 
-        // 鼠标点击事件处理
-        interactionLayer.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          
-          // 临时禁用交互层，获取点击位置的元素
-          interactionLayer.style.pointerEvents = 'none';
-          const element = document.elementFromPoint(e.clientX, e.clientY);
-          interactionLayer.style.pointerEvents = 'auto';
-          
-          if (element && element !== overlay && element !== highlighter) {
-            // 打印元素代码到控制台
-            console.log('捕获到元素:', element);
-            console.log('元素HTML:', element.outerHTML);
-            
-            // 生成并打印CSS选择器
-            const cssSelector = generateCSSSelector(element);
-            console.log('CSS选择器:', cssSelector);
+    setupGlobalErrorHandlers() {
+      window.addEventListener('error', (event) => {
+        console.error('Popup global error:', event.error);
+        this.showToast('发生错误，请重试', 'error');
+        event.preventDefault();
+      });
 
-            // 将CSS选择器发送到popup页面
-            chrome.runtime.sendMessage({
-              action: 'setSelector',
-              selector: cssSelector,
-              selectorType: selectorType
-            });
-            
-            // 移除浮层、交互层和高亮元素
-            document.body.removeChild(overlay);
-            document.body.removeChild(interactionLayer);
-            document.body.removeChild(highlighter);
-          }
-        }, { once: true });
-      },
-      args: [selectorType]  // 传递选择器类型参数
-    });
-  });
-}
+      window.addEventListener('unhandledrejection', (event) => {
+        console.error('Popup unhandled rejection:', event.reason);
+        this.showToast('操作失败，请重试', 'error');
+        event.preventDefault();
+      });
+    },
 
-// 点击下一题按钮
-function clickNextButton(tab, nextButtonSelector, callback) {
-  // 执行脚本点击目标元素
-  chrome.scripting.executeScript({
-    target: { tabId: tab.id },
-    func: (selector) => {
+    getSettings() {
+      return {
+        loopCount: parseInt(this.elements.loopCount.value) || 2,
+        loopUntilEnd: this.elements.loopUntilEnd.checked,
+        screenshotInterval: parseInt(this.elements.screenshotInterval.value) || 2000,
+        enableRetry: this.elements.enableRetry.checked,
+        maxRetries: parseInt(this.elements.maxRetries.value) || 3,
+        nextButtonSelector: this.elements.nextButtonSelector.value.trim(),
+        endElementSelector: this.elements.endElementSelector.value.trim(),
+        imageFormat: this.elements.imageFormat.value,
+        compressionQuality: parseInt(this.elements.compressionQuality.value) / 100,
+        mergeLongImage: this.elements.mergeLongImage.checked,
+        enableCompression: this.elements.enableCompression.checked
+      };
+    },
+
+    saveSettings() {
+      const settings = this.getSettings();
+      ScreenshotUtils.Storage.set('multiScreenshotSettings', settings);
+      console.log('Settings saved:', settings);
+    },
+
+    loadSettings() {
+      const settings = ScreenshotUtils.Storage.get('multiScreenshotSettings', null);
+      if (!settings) {
+        console.log('No saved settings found, using defaults');
+        return;
+      }
+
+      console.log('Loaded settings:', settings);
+      
+      if (settings.loopCount !== undefined) this.elements.loopCount.value = settings.loopCount;
+      if (settings.loopUntilEnd !== undefined) this.elements.loopUntilEnd.checked = settings.loopUntilEnd;
+      if (settings.screenshotInterval !== undefined) this.elements.screenshotInterval.value = settings.screenshotInterval;
+      if (settings.enableRetry !== undefined) {
+        this.elements.enableRetry.checked = settings.enableRetry;
+        this.elements.retrySettings.style.display = settings.enableRetry ? 'block' : 'none';
+      }
+      if (settings.maxRetries !== undefined) this.elements.maxRetries.value = settings.maxRetries;
+      if (settings.nextButtonSelector !== undefined) this.elements.nextButtonSelector.value = settings.nextButtonSelector;
+      if (settings.endElementSelector !== undefined) this.elements.endElementSelector.value = settings.endElementSelector;
+      if (settings.imageFormat !== undefined) this.elements.imageFormat.value = settings.imageFormat;
+      if (settings.compressionQuality !== undefined) {
+        const qualityPercent = Math.round(settings.compressionQuality * 100);
+        this.elements.compressionQuality.value = qualityPercent;
+        this.elements.qualityValue.textContent = qualityPercent + '%';
+      }
+      if (settings.mergeLongImage !== undefined) this.elements.mergeLongImage.checked = settings.mergeLongImage;
+      if (settings.enableCompression !== undefined) this.elements.enableCompression.checked = settings.enableCompression;
+    },
+
+    handleSelectorReceived(selector, selectorType) {
+      const inputElement = selectorType === 'endElement' 
+        ? this.elements.endElementSelector 
+        : this.elements.nextButtonSelector;
+      
+      if (inputElement) {
+        inputElement.value = selector;
+        this.saveSettings();
+        this.showToast(`选择器已捕获: ${this.truncateSelector(selector, 40)}`, 'success');
+      }
+    },
+
+    truncateSelector(selector, maxLength) {
+      if (selector.length <= maxLength) return selector;
+      return selector.substring(0, maxLength - 3) + '...';
+    },
+
+    async startElementCapture(selectorType) {
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      const tab = tabs[0];
+      
+      if (!tab) {
+        this.showToast('无法获取当前标签页', 'error');
+        return;
+      }
+
       try {
-        // 查找目标元素
-        const nextButton = document.querySelector(selector);
-        if (nextButton) {
-          nextButton.click();
-          console.log('已点击下一题按钮');
-          return true;
-        } else {
-          console.error('未找到下一题按钮');
-          // 发送未找到按钮的消息
-          chrome.runtime.sendMessage({
-            action: 'nextButtonNotFound',
-            message: '下一页的按钮未找到，可能已经截取完毕，或者元素代码有误，请检查。'
-          });
-          return false;
-        }
-      } catch (error) {
-        console.error('选择器无效:', error);
-        // 发送选择器无效的消息
-        chrome.runtime.sendMessage({
-          action: 'nextButtonNotFound',
-          message: '下一页的按钮未找到，可能已经截取完毕，或者元素代码有误，请检查。'
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: (type) => {
+            return new Promise((resolve) => {
+              if (chrome && chrome.runtime && chrome.runtime.sendMessage) {
+                chrome.runtime.sendMessage({
+                  action: 'startElementCapture',
+                  selectorType: type
+                }, () => resolve(true));
+              } else {
+                resolve(false);
+              }
+            });
+          },
+          args: [selectorType]
         });
+
+        await chrome.tabs.sendMessage(tab.id, {
+          action: 'startElementCapture',
+          selectorType: selectorType
+        });
+
+        this.showToast('请在页面上点击目标元素（按 ESC 取消）', 'info');
+        window.close();
+      } catch (error) {
+        console.error('Failed to start element capture:', error);
+        this.showToast('启动元素捕获失败: ' + error.message, 'error');
+      }
+    },
+
+    async startScreenshot() {
+      const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+      const tab = tabs[0];
+      
+      if (!tab) {
+        this.showToast('无法获取当前标签页', 'error');
+        return;
+      }
+
+      this.currentTab = tab;
+      const settings = this.getSettings();
+      
+      if (!settings.loopUntilEnd && !settings.nextButtonSelector && settings.loopCount > 1) {
+        this.showToast('请设置下一页按钮选择器', 'warning');
+        return;
+      }
+
+      this.screenshots = [];
+      this.isRunning = true;
+      this.isPaused = false;
+      this.isStopped = false;
+      this.currentIndex = 1;
+      this.retryCount = 0;
+      this.startTime = Date.now();
+      
+      this.totalCount = settings.loopUntilEnd ? 0 : settings.loopCount;
+      
+      this.updateUIForRunning(true);
+      this.updateProgress(0, this.totalCount, '开始截图...');
+
+      console.log('Starting screenshot with settings:', settings);
+      
+      try {
+        await this.runScreenshotLoop(tab, settings);
+      } catch (error) {
+        console.error('Screenshot error:', error);
+        this.showToast('截图过程中发生错误: ' + error.message, 'error');
+        this.updateUIForRunning(false);
+      }
+    },
+
+    async runScreenshotLoop(tab, settings) {
+      const takeScreenshotWithRetry = async () => {
+        const maxRetries = settings.enableRetry ? settings.maxRetries : 1;
+        
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+          try {
+            const dataUrl = await this.takeSingleScreenshot(tab);
+            
+            let processedDataUrl = dataUrl;
+            if (settings.enableCompression && settings.compressionQuality < 1) {
+              processedDataUrl = await ScreenshotUtils.compressImage(
+                dataUrl, 
+                settings.compressionQuality
+              );
+            }
+            
+            if (settings.imageFormat === 'jpg') {
+              processedDataUrl = await this.convertToJpg(processedDataUrl, settings.compressionQuality);
+            }
+            
+            this.screenshots.push(processedDataUrl);
+            
+            const filename = ScreenshotUtils.generateFilename(
+              tab.title,
+              this.currentIndex,
+              settings.imageFormat
+            );
+            
+            await this.downloadScreenshot(processedDataUrl, filename);
+            
+            this.updateProgress(this.currentIndex, this.totalCount, `已截图 ${this.currentIndex} 页`);
+            
+            return { success: true };
+          } catch (error) {
+            console.error(`Screenshot attempt ${attempt + 1} failed:`, error);
+            if (attempt === maxRetries - 1) {
+              throw error;
+            }
+            await ScreenshotUtils.sleep(500 * (attempt + 1));
+          }
+        }
+      };
+
+      await takeScreenshotWithRetry();
+      
+      if (this.isStopped) {
+        await this.finishScreenshot(settings);
+        return;
+      }
+
+      while (true) {
+        if (this.isStopped) break;
+        
+        while (this.isPaused && !this.isStopped) {
+          await ScreenshotUtils.sleep(100);
+        }
+        
+        if (this.isStopped) break;
+
+        if (settings.loopUntilEnd) {
+          const isEnd = await this.checkIfEnd(tab, settings.endElementSelector);
+          if (isEnd) {
+            console.log('Reached end element, stopping');
+            break;
+          }
+        } else {
+          if (this.currentIndex >= this.totalCount) {
+            break;
+          }
+        }
+
+        const clickResult = await this.clickNextButton(tab, settings.nextButtonSelector);
+        if (!clickResult.success) {
+          this.showToast('翻页失败: ' + (clickResult.error || '未知错误'), 'error');
+          break;
+        }
+
+        await ScreenshotUtils.sleep(settings.screenshotInterval);
+        
+        await this.waitForPageLoad(tab);
+
+        this.currentIndex++;
+        
+        if (this.isStopped) break;
+        
+        await takeScreenshotWithRetry();
+      }
+
+      await this.finishScreenshot(settings);
+    },
+
+    async takeSingleScreenshot(tab) {
+      return new Promise((resolve, reject) => {
+        chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' }, (dataUrl) => {
+          if (chrome.runtime.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+            return;
+          }
+          
+          if (!dataUrl || dataUrl.length < 100) {
+            reject(new Error('截图数据为空'));
+            return;
+          }
+          
+          resolve(dataUrl);
+        });
+      });
+    },
+
+    async convertToJpg(dataUrl, quality) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          
+          canvas.width = img.width;
+          canvas.height = img.height;
+          
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          
+          const jpgDataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve(jpgDataUrl);
+        };
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+    },
+
+    async downloadScreenshot(dataUrl, filename) {
+      try {
+        const result = await new Promise((resolve, reject) => {
+          chrome.runtime.sendMessage({
+            action: 'downloadImage',
+            dataUrl: dataUrl,
+            filename: filename
+          }, (response) => {
+            if (chrome.runtime.lastError) {
+              reject(chrome.runtime.lastError);
+            } else if (response && response.success) {
+              resolve(response);
+            } else {
+              reject(new Error(response?.error || 'Download failed'));
+            }
+          });
+        });
+        return result;
+      } catch (error) {
+        console.warn('Background download failed, using fallback:', error);
+        return this.fallbackDownload(dataUrl, filename);
+      }
+    },
+
+    async fallbackDownload(dataUrl, filename) {
+      return new Promise((resolve) => {
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(resolve, 100);
+      });
+    },
+
+    async checkIfEnd(tab, endElementSelector) {
+      if (!endElementSelector) return false;
+      
+      try {
+        const results = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: (selector) => {
+            try {
+              const endElement = document.querySelector(selector);
+              return endElement !== null;
+            } catch (e) {
+              console.error('Selector error:', e);
+              return false;
+            }
+          },
+          args: [endElementSelector]
+        });
+        
+        return results && results[0] && results[0].result === true;
+      } catch (error) {
+        console.error('Check end element error:', error);
         return false;
       }
     },
-    args: [nextButtonSelector]
-  }, (results) => {
-    if (chrome.runtime.lastError) {
-      console.error('执行脚本失败:', chrome.runtime.lastError);
-      return;
-    }
 
-    // 检查脚本执行结果
-    const success = results && results[0] && results[0].result;
-    if (success) {
-      // 成功找到并点击按钮，等待2秒后执行回调
-      setTimeout(() => {
-        if (typeof callback === 'function') {
-          callback();
+    async clickNextButton(tab, nextButtonSelector) {
+      if (!nextButtonSelector) {
+        return { success: false, error: '未设置下一页按钮选择器' };
+      }
+
+      try {
+        const results = await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: (selector) => {
+            try {
+              const nextButton = document.querySelector(selector);
+              if (nextButton) {
+                const clickEvent = new MouseEvent('click', {
+                  bubbles: true,
+                  cancelable: true,
+                  view: window
+                });
+                nextButton.dispatchEvent(clickEvent);
+                
+                if (typeof nextButton.click === 'function') {
+                  nextButton.click();
+                }
+                
+                console.log('Clicked next button');
+                return { success: true };
+              } else {
+                console.error('Next button not found:', selector);
+                return { success: false, error: '未找到下一页按钮' };
+              }
+            } catch (e) {
+              console.error('Click error:', e);
+              return { success: false, error: e.message };
+            }
+          },
+          args: [nextButtonSelector]
+        });
+        
+        return results && results[0] && results[0].result 
+          ? results[0].result 
+          : { success: false, error: '执行失败' };
+      } catch (error) {
+        console.error('Click next button error:', error);
+        return { success: false, error: error.message };
+      }
+    },
+
+    async waitForPageLoad(tab) {
+      try {
+        await chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          func: (timeout) => {
+            return new Promise((resolve) => {
+              const checkReady = () => {
+                if (document.readyState === 'complete') {
+                  resolve(true);
+                  return;
+                }
+                setTimeout(checkReady, 100);
+              };
+              checkReady();
+              
+              setTimeout(() => resolve(true), timeout);
+            });
+          },
+          args: [5000]
+        });
+      } catch (error) {
+        console.warn('Wait for page load error:', error);
+      }
+    },
+
+    async finishScreenshot(settings) {
+      this.isRunning = false;
+      this.updateUIForRunning(false);
+      
+      const elapsed = Date.now() - this.startTime;
+      const screenshotCount = this.screenshots.length;
+      
+      if (screenshotCount === 0) {
+        this.showToast('没有完成任何截图', 'warning');
+        return;
+      }
+
+      if (settings.mergeLongImage && screenshotCount > 1) {
+        try {
+          this.updateProgress(this.currentIndex, this.totalCount, '正在合并长图...');
+          this.updateStatus('合并中...');
+          
+          const mergedDataUrl = await ScreenshotUtils.mergeLongImages(
+            this.screenshots,
+            settings.imageFormat,
+            settings.compressionQuality
+          );
+          
+          const mergedFilename = ScreenshotUtils.generateFilename(
+            this.currentTab ? this.currentTab.title : 'merged',
+            '长图',
+            settings.imageFormat,
+            Date.now()
+          ).replace('_长图_', '_合并长图_');
+          
+          await this.downloadScreenshot(mergedDataUrl, mergedFilename);
+          this.showToast(`已完成 ${screenshotCount} 张截图并生成长图`, 'success');
+        } catch (error) {
+          console.error('Merge long image error:', error);
+          this.showToast(`已完成 ${screenshotCount} 张截图（长图合并失败）`, 'warning');
         }
-      }, 2000);
+      } else {
+        this.showToast(`已完成 ${screenshotCount} 张截图`, 'success');
+      }
+
+      console.log(`Screenshot finished: ${screenshotCount} images in ${ScreenshotUtils.formatTime(elapsed)}`);
+    },
+
+    togglePause() {
+      if (!this.isRunning) return;
+      
+      this.isPaused = !this.isPaused;
+      
+      if (this.isPaused) {
+        this.elements.pauseBtn.innerHTML = '▶️';
+        this.elements.pauseBtn.title = '继续';
+        this.elements.progressIndicator.classList.add('paused');
+        this.updateStatus('已暂停');
+        this.showToast('已暂停', 'info');
+      } else {
+        this.elements.pauseBtn.innerHTML = '⏸️';
+        this.elements.pauseBtn.title = '暂停';
+        this.elements.progressIndicator.classList.remove('paused');
+        this.updateStatus('截图中...');
+        this.showToast('已继续', 'info');
+      }
+    },
+
+    stopScreenshot() {
+      if (!this.isRunning) return;
+      
+      this.isStopped = true;
+      this.isPaused = false;
+      
+      this.showToast('正在停止...', 'warning');
+      this.updateStatus('停止中...');
+    },
+
+    updateUIForRunning(isRunning) {
+      if (isRunning) {
+        this.elements.mainBtnGroup.classList.add('hidden');
+        this.elements.runningControls.classList.add('active');
+        this.elements.progressSection.classList.add('active');
+        
+        this.elements.pauseBtn.innerHTML = '⏸️';
+        this.elements.pauseBtn.title = '暂停';
+        this.elements.progressIndicator.classList.remove('paused');
+      } else {
+        this.elements.mainBtnGroup.classList.remove('hidden');
+        this.elements.runningControls.classList.remove('active');
+        this.elements.progressSection.classList.remove('active');
+      }
+    },
+
+    updateProgress(current, total, statusText) {
+      const progressText = total > 0 
+        ? `${current} / ${total}` 
+        : current.toString();
+      
+      this.elements.progressCount.textContent = progressText;
+      this.elements.progressStatus.textContent = statusText || '';
+      
+      if (total > 0) {
+        const percent = Math.min(100, Math.round((current / total) * 100));
+        this.elements.progressFill.style.width = percent + '%';
+      }
+    },
+
+    updateStatus(status) {
+      if (this.elements.runningStatus) {
+        this.elements.runningStatus.textContent = status;
+      }
+    },
+
+    showToast(message, type = 'info') {
+      ScreenshotUtils.showToast(message, type);
+    },
+
+    showStatusMessage(message, type = 'info', duration = 2000) {
+      const el = this.elements.statusMessage;
+      el.textContent = message;
+      el.className = 'status-message ' + type;
+      el.classList.add('show');
+      
+      setTimeout(() => {
+        el.classList.remove('show');
+      }, duration);
     }
-    // 如果失败，不执行回调，避免继续循环
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    PopupController.init();
   });
-}
+
+  window.PopupController = PopupController;
+})();

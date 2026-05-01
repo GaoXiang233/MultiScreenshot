@@ -3,183 +3,861 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>页面截图工具</title>
+  <title>MultiScreenshot 页面截图工具</title>
   <style>
-    body {
-      width: 200px;
-      height: 360px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
+    :root {
+      --primary-color: #3b82f6;
+      --primary-hover: #2563eb;
+      --primary-light: #dbeafe;
+      --success-color: #10b981;
+      --success-hover: #059669;
+      --warning-color: #f59e0b;
+      --warning-hover: #d97706;
+      --danger-color: #ef4444;
+      --danger-hover: #dc2626;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --border-radius: 8px;
+      --border-radius-lg: 12px;
+      --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+      --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    }
+
+    * {
       margin: 0;
-      padding: 10px;
-      font-family: 'Arial', sans-serif;
+      padding: 0;
+      box-sizing: border-box;
     }
 
-    h3 {
-      margin-bottom: 20px;
-      color: #333;
+    html {
+      font-size: 14px;
     }
 
-    button {
-      padding: 10px 20px;
-      background-color: #4285f4;
+    body {
+      width: 380px;
+      min-height: 500px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background-attachment: fixed;
+      padding: 0;
+      margin: 0;
+      color: var(--gray-800);
+    }
+
+    .container {
+      background: white;
+      min-height: 100vh;
+      border-radius: 0;
+      position: relative;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 16px 20px;
       color: white;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 16px;
-      transition: background-color 0.3s;
+      position: sticky;
+      top: 0;
+      z-index: 100;
     }
 
-    button:hover {
-      background-color: #3367d6;
-    }
-
-    .input-container {
-      margin-top: 15px;
-      margin-bottom: 10px;
-      width: 100%;
-      text-align: center;
+    .header-top {
       display: flex;
-      flex-direction: column;
+      justify-content: space-between;
       align-items: center;
+      margin-bottom: 12px;
     }
 
-    .input-row {
+    .header-title {
       display: flex;
       align-items: center;
       gap: 10px;
     }
 
-    label {
-      display: block;
-      margin-bottom: 5px;
-      font-size: 14px;
-      color: #555;
-    }
-
-    #loopCount {
-      width: 60px;
-      padding: 5px;
-      text-align: center;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-    }
-
-    .checkbox-container {
+    .header-icon {
+      width: 32px;
+      height: 32px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
       display: flex;
       align-items: center;
-      margin-top: 5px;
+      justify-content: center;
+      font-size: 18px;
     }
 
-    .selector-input {
-      width: 150px;
+    .header-title-text {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .header-subtitle {
+      font-size: 11px;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.05);
+    }
+
+    .progress-section {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: none;
+    }
+
+    .progress-section.active {
+      display: block;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .progress-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+    }
+
+    .progress-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success-color);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.7; transform: scale(1.1); }
+    }
+
+    .progress-indicator.paused {
+      background: var(--warning-color);
+      animation: none;
+    }
+
+    .progress-text {
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .progress-bar {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #10b981, #34d399);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .main-content {
+      padding: 16px 20px;
+      padding-bottom: 80px;
+    }
+
+    .section {
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-600);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .section-title::before {
+      content: '';
+      width: 3px;
+      height: 14px;
+      background: var(--primary-color);
+      border-radius: 2px;
+    }
+
+    .card {
+      background: var(--gray-50);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--border-radius-lg);
+      padding: 14px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--gray-600);
+      margin-bottom: 6px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .form-row > .form-group {
+      flex: 1;
+      margin-bottom: 0;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 13px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--border-radius);
+      background: white;
+      color: var(--gray-800);
+      transition: all 0.2s ease;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    .form-input::placeholder {
+      color: var(--gray-400);
+    }
+
+    .form-select {
+      width: 100%;
+      padding: 10px 30px 10px 12px;
+      font-size: 13px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--border-radius);
+      background: white url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%236b7280"><path d="M7 10l5 5 5-5z"/></svg>') no-repeat right 8px center;
+      background-size: 18px;
+      color: var(--gray-800);
+      cursor: pointer;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: all 0.2s ease;
+    }
+
+    .form-select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    .form-select-group {
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .form-select-group > select {
+      flex: 1;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+    }
+
+    .checkbox-input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary-color);
+      cursor: pointer;
+    }
+
+    .checkbox-label {
+      font-size: 13px;
+      color: var(--gray-700);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .selector-input-group {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .selector-input-group .form-input {
+      flex: 1;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 12px;
+    }
+
+    .selector-btn {
+      padding: 0 14px;
+      font-size: 14px;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .selector-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .selector-btn:active {
+      transform: scale(0.98);
+    }
+
+    .range-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .range-input {
+      flex: 1;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--gray-200);
+      border-radius: 3px;
+      outline: none;
+    }
+
+    .range-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      background: var(--primary-color);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 4px rgba(59, 130, 246, 0.3);
+    }
+
+    .range-input::-webkit-slider-thumb:hover {
+      background: var(--primary-hover);
+      transform: scale(1.1);
+    }
+
+    .range-value {
+      min-width: 50px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary-color);
+    }
+
+    .action-buttons {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      border-top: 1px solid var(--gray-200);
+      padding: 14px 20px;
+      display: flex;
+      gap: 10px;
+      z-index: 100;
+    }
+
+    .action-buttons .btn {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(102, 126, 234, 0.5);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--gray-100);
+      color: var(--gray-700);
+      border: 1px solid var(--gray-200);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--gray-200);
+    }
+
+    .btn-success {
+      background: var(--success-color);
+      color: white;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: var(--success-hover);
+    }
+
+    .btn-warning {
+      background: var(--warning-color);
+      color: white;
+    }
+
+    .btn-warning:hover:not(:disabled) {
+      background: var(--warning-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger-color);
+      color: white;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-icon {
+      font-size: 16px;
+    }
+
+    .running-controls {
+      display: none;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .running-controls.active {
+      display: flex;
+    }
+
+    .main-btn-group {
+      display: flex;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .main-btn-group.hidden {
+      display: none;
+    }
+
+    .small-btn {
+      flex: none;
+      width: 44px;
+      padding: 12px;
+      font-size: 16px;
+    }
+
+    .status-message {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(0, 0, 0, 0.9);
+      color: white;
+      padding: 16px 24px;
+      border-radius: 12px;
+      font-size: 14px;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      text-align: center;
+      max-width: 300px;
+    }
+
+    .status-message.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .status-message.success {
+      background: rgba(16, 185, 129, 0.95);
+    }
+
+    .status-message.error {
+      background: rgba(239, 68, 68, 0.95);
+    }
+
+    .status-message.warning {
+      background: rgba(245, 158, 11, 0.95);
+    }
+
+    .ms-popup-toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 1000;
+      opacity: 0;
+      transition: all 0.3s ease;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .ms-popup-toast-show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .ms-popup-toast-success {
+      background: var(--success-color);
+      color: white;
+    }
+
+    .ms-popup-toast-error {
+      background: var(--danger-color);
+      color: white;
+    }
+
+    .ms-popup-toast-warning {
+      background: var(--warning-color);
+      color: white;
+    }
+
+    .ms-popup-toast-info {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--gray-200);
+      margin: 16px 0;
+    }
+
+    .tip-box {
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--border-radius);
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    .tip-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--primary-color);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tip-content {
+      font-size: 11px;
+      color: var(--gray-600);
+      line-height: 1.5;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 12px;
       margin-top: 10px;
     }
 
-    .search-button {
-      margin-left: 5px;
-      padding: 2px 8px;
-      background-color: #f0f0f0;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 14px;
-    }
-
-    .search-button:hover {
-      background-color: #e0e0e0;
-    }
-
-    .notification {
-      background-color: #fff3cd;
-      color: #856404;
-      border: 1px solid #ffeeba;
-      border-radius: 4px;
+    .stat-item {
+      flex: 1;
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--border-radius);
       padding: 10px;
-      margin-bottom: 15px;
-      width: 100%;
       text-align: center;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .option-item {
+      background: white;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--border-radius);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .option-item.active {
+      border-color: var(--primary-color);
+      background: var(--primary-light);
+    }
+
+    .option-icon {
+      font-size: 18px;
+    }
+
+    .option-text {
+      flex: 1;
+    }
+
+    .option-label {
       font-size: 12px;
-      position: relative;
+      font-weight: 500;
+      color: var(--gray-700);
     }
 
-    .help-icon {
-      display: inline-block;
-      width: 16px;
-      height: 16px;
-      background-color: #007bff;
-      color: white;
-      border-radius: 50%;
-      text-align: center;
-      line-height: 16px;
-      font-size: 12px;
-      cursor: pointer;
-      margin-left: 5px;
-      vertical-align: middle;
-      border: none;
-      padding: 0;
+    .option-desc {
+      font-size: 10px;
+      color: var(--gray-500);
     }
 
-    #settingsBtn {
-      background-color: #ffc107;
-      color: #333;
-      border: none;
-      border-radius: 4px;
-      padding: 5px 10px;
-      font-size: 12px;
-      margin-top: 5px;
-      cursor: pointer;
-    }
-
-    #settingsBtn:hover {
-      background-color: #e0a800;
-    }
-
-    .selector-input input {
-      width: 100%;
-      padding: 5px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 12px;
-    }
-
-    #loopUntilEnd {
-      margin-right: 5px;
+    .hidden {
+      display: none !important;
     }
   </style>
 </head>
 <body>
-  <h3>页面截图工具</h3>
-  <div class="notification">
-    <p>请确保浏览器已设置好下载路径，并取消勾选"询问保存位置"选项，以确保截图能够自动保存。<a href="https://github.com/ShuShuHong/MultiScreenshot" target="_blank">求star⭐</a></p>
-    <button id="settingsBtn">打开设置</button>
-    <button id="helpBtn" class="help-icon">?</button>
+  <div class="container">
+    <div class="header">
+      <div class="header-top">
+        <div class="header-title">
+          <div class="header-icon">📸</div>
+          <div>
+            <div class="header-title-text">MultiScreenshot</div>
+            <div class="header-subtitle">智能页面截图工具 v2.0</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="settingsBtn" class="icon-btn" title="打开下载设置">⚙️</button>
+          <button id="helpBtn" class="icon-btn" title="使用帮助">?</button>
+        </div>
+      </div>
+      
+      <div id="progressSection" class="progress-section">
+        <div class="progress-header">
+          <div class="progress-status">
+            <div id="progressIndicator" class="progress-indicator"></div>
+            <span id="progressStatus" class="progress-text">准备中...</span>
+          </div>
+          <span id="progressCount" class="progress-text">0 / 0</span>
+        </div>
+        <div class="progress-bar">
+          <div id="progressFill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-content">
+      <div class="section">
+        <div class="section-title">基本设置</div>
+        <div class="card">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">循环次数</label>
+              <input type="number" id="loopCount" class="form-input" min="1" value="2" placeholder="页数">
+            </div>
+            <div class="form-group">
+              <label class="form-label">截图间隔 (毫秒)</label>
+              <input type="number" id="screenshotInterval" class="form-input" min="500" value="2000" step="100" placeholder="延迟">
+            </div>
+          </div>
+          
+          <div class="checkbox-group">
+            <input type="checkbox" id="loopUntilEnd" class="checkbox-input">
+            <label for="loopUntilEnd" class="checkbox-label">循环到终止（检测到终止元素后停止）</label>
+          </div>
+          
+          <div class="checkbox-group">
+            <input type="checkbox" id="enableRetry" class="checkbox-input" checked>
+            <label for="enableRetry" class="checkbox-label">启用失败重试</label>
+          </div>
+          
+          <div id="retrySettings" class="form-group">
+            <label class="form-label">最大重试次数</label>
+            <input type="number" id="maxRetries" class="form-input" min="1" max="10" value="3" placeholder="次数">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">元素选择器</div>
+        <div class="card">
+          <div class="form-group">
+            <label class="form-label">下一页按钮选择器</label>
+            <div class="selector-input-group">
+              <input type="text" id="nextButtonSelector" class="form-input" placeholder="CSS 选择器" value="div.next.g-pc-click">
+              <button id="nextButtonPick" class="selector-btn" title="拾取元素">🔍</button>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">终止元素选择器</label>
+            <div class="selector-input-group">
+              <input type="text" id="endElementSelector" class="form-input" placeholder="CSS 选择器" value="div.next.disable">
+              <button id="endElementPick" class="selector-btn" title="拾取元素">🔍</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">输出设置</div>
+        <div class="card">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">图片格式</label>
+              <select id="imageFormat" class="form-select">
+                <option value="png">PNG（无损）</option>
+                <option value="jpg">JPG（有损压缩）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">压缩质量</label>
+              <div class="range-group">
+                <input type="range" id="compressionQuality" class="range-input" min="10" max="100" value="90">
+                <span id="qualityValue" class="range-value">90%</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="divider"></div>
+          
+          <div class="checkbox-group">
+            <input type="checkbox" id="mergeLongImage" class="checkbox-input">
+            <label for="mergeLongImage" class="checkbox-label">合并为长图（截图完成后自动合并）</label>
+          </div>
+          
+          <div class="checkbox-group">
+            <input type="checkbox" id="enableCompression" class="checkbox-input" checked>
+            <label for="enableCompression" class="checkbox-label">启用图片压缩</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="tip-box">
+          <div class="tip-title">
+            <span>💡</span>
+            <span>使用提示</span>
+          </div>
+          <div class="tip-content">
+            • 点击 🔍 按钮可拾取页面元素自动生成选择器<br>
+            • 建议关闭浏览器"询问保存位置"以获得最佳体验<br>
+            • 按 ESC 键可取消元素拾取操作
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <div id="mainBtnGroup" class="main-btn-group">
+        <button id="screenshotBtn" class="btn btn-primary">
+          <span class="btn-icon">📷</span>
+          <span>开始截图</span>
+        </button>
+      </div>
+      
+      <div id="runningControls" class="running-controls">
+        <button id="pauseBtn" class="btn btn-warning small-btn" title="暂停">⏸️</button>
+        <button id="stopBtn" class="btn btn-danger small-btn" title="停止">⏹️</button>
+        <button id="screenshotBtnRunning" class="btn btn-primary" disabled>
+          <span class="btn-icon">⏳</span>
+          <span id="runningStatus">截图中...</span>
+        </button>
+      </div>
+    </div>
   </div>
-  <button id="screenshotBtn">截图</button>
-  <div class="input-container">
-    <label for="loopCount">循环次数:</label>
-    <div class="input-row">
-      <input type="number" id="loopCount" min="1" value="2">
-    </div>
-    <div class="checkbox-container">
-      <input type="checkbox" id="loopUntilEnd">
-      <label for="loopUntilEnd" style="display: inline; margin: 0;">循环到终止</label>
-    </div>
-    <div class="selector-input">
-      <label for="nextButtonSelector">下一题按钮选择器:</label>
-      <button id="nextButtonArrow" class="search-button">🔍</button>
-      <input type="text" id="nextButtonSelector" value="div[data-v-b37a6650][data-v-3bb7aefe].next.g-pc-click">
-    </div>
-    <div class="selector-input">
-      <label for="endElementSelector">终止元素选择器:</label>
-      <button id="endElementArrow" class="search-button">🔍</button>
-      <input type="text" id="endElementSelector" value="div[data-v-b37a6650][data-v-3bb7aefe].next.disable">
-    </div>
-    <div style="margin-top: 10px;"></div>
-  </div>
+
+  <div id="statusMessage" class="status-message"></div>
+
+  <script src="utils.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

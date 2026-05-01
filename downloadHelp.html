@@ -3,93 +3,436 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>下载设置帮助</title>
+  <title>MultiScreenshot 使用帮助</title>
   <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-      line-height: 1.6;
-      color: #333;
-      max-width: 800px;
+      line-height: 1.7;
+      color: #374151;
+      max-width: 900px;
       margin: 0 auto;
-      padding: 20px;
-      background-color: #f9f9f9;
+      padding: 30px 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
     }
-    .markdown-container {
+    
+    .container {
       background-color: white;
-      padding: 30px;
-      border-radius: 8px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+      padding: 40px;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
     }
-    h1, h2, h3 {
-      color: #2c3e50;
-      margin-top: 1.5em;
-      margin-bottom: 0.5em;
+    
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding-bottom: 30px;
+      border-bottom: 2px solid #f3f4f6;
     }
-    h1 {
-      font-size: 2em;
-      border-bottom: 1px solid #eee;
-      padding-bottom: 0.3em;
+    
+    .logo {
+      font-size: 48px;
+      margin-bottom: 16px;
     }
+    
+    .header h1 {
+      font-size: 28px;
+      color: #1f2937;
+      margin-bottom: 8px;
+    }
+    
+    .header .version {
+      font-size: 14px;
+      color: #6b7280;
+      background: #f3f4f6;
+      padding: 4px 12px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+    
+    h2 {
+      font-size: 20px;
+      color: #1f2937;
+      margin-top: 36px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    h2::before {
+      content: '';
+      width: 4px;
+      height: 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 2px;
+    }
+    
     h3 {
-      font-size: 1.5em;
+      font-size: 16px;
+      color: #374151;
+      margin-top: 24px;
+      margin-bottom: 12px;
+      padding-left: 12px;
+      border-left: 3px solid #667eea;
     }
+    
     ul {
-      padding-left: 1.5em;
-      margin-bottom: 1em;
+      padding-left: 24px;
+      margin-bottom: 16px;
     }
+    
     li {
-      margin-bottom: 0.5em;
+      margin-bottom: 10px;
+      position: relative;
     }
+    
+    li::marker {
+      color: #667eea;
+    }
+    
     img {
       max-width: 100%;
       height: auto;
-      border-radius: 4px;
-      margin: 1em 0;
-      display: block;
+      border-radius: 8px;
+      margin: 16px 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      border: 1px solid #e5e7eb;
     }
+    
     p {
-      margin-bottom: 1em;
+      margin-bottom: 12px;
     }
-    .note {
-      color: #666;
-      font-style: italic;
+    
+    .note-box {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      border-left: 4px solid #f59e0b;
+      padding: 16px 20px;
+      border-radius: 8px;
+      margin: 20px 0;
     }
+    
+    .note-box h4 {
+      color: #92400e;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    
+    .note-box p {
+      color: #78350f;
+      font-size: 14px;
+      margin: 0;
+    }
+    
+    .feature-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      margin: 16px 0;
+    }
+    
+    .feature-card h4 {
+      color: #1f2937;
+      margin-bottom: 12px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .feature-card ul {
+      margin-bottom: 0;
+    }
+    
+    .feature-card li {
+      font-size: 14px;
+      color: #4b5563;
+    }
+    
     a {
-      color: #4285f4;
+      color: #667eea;
       text-decoration: none;
+      font-weight: 500;
     }
+    
     a:hover {
       text-decoration: underline;
     }
+    
     .star-request {
       text-align: center;
-      margin-top: 2em;
-      padding-top: 1em;
-      border-top: 1px solid #eee;
+      margin-top: 40px;
+      padding-top: 24px;
+      border-top: 2px solid #f3f4f6;
+    }
+    
+    .star-request a {
+      display: inline-block;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 12px 32px;
+      border-radius: 24px;
+      font-size: 16px;
+      font-weight: 600;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .star-request a:hover {
+      text-decoration: none;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+    
+    .code {
+      background: #1f2937;
+      color: #e5e7eb;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 13px;
+    }
+    
+    .steps {
+      counter-reset: step;
+    }
+    
+    .step {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding: 16px;
+      background: #f8fafc;
+      border-radius: 12px;
+    }
+    
+    .step-number {
+      counter-increment: step;
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+    
+    .step-content h4 {
+      color: #1f2937;
+      margin-bottom: 4px;
+      font-size: 15px;
+    }
+    
+    .step-content p {
+      color: #6b7280;
+      font-size: 14px;
+      margin: 0;
+    }
+    
+    .highlight {
+      background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+      color: #1e40af;
+    }
+    
+    .images-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin: 20px 0;
+    }
+    
+    @media (max-width: 640px) {
+      .images-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      body {
+        padding: 16px;
+      }
+      
+      .container {
+        padding: 24px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="markdown-container">
-    <h1>下载设置帮助</h1>
+  <div class="container">
+    <div class="header">
+      <div class="logo">📸</div>
+      <h1>MultiScreenshot 使用帮助</h1>
+      <span class="version">v2.0.0</span>
+    </div>
 
-    <img src="images/DownloadSetting.png" alt="下载设置截图">
-    <img src="images/NeverSleep.png" alt="关闭自动睡眠设置截图">
+    <h2>快速开始</h2>
+    
+    <div class="steps">
+      <div class="step">
+        <div class="step-number"></div>
+        <div class="step-content">
+          <h4>打开扩展面板</h4>
+          <p>点击浏览器工具栏中的 MultiScreenshot 图标，打开截图工具面板</p>
+        </div>
+      </div>
+      
+      <div class="step">
+        <div class="step-number"></div>
+        <div class="step-content">
+          <h4>配置截图参数</h4>
+          <p>设置循环次数、选择器、输出格式等参数，或使用默认设置</p>
+        </div>
+      </div>
+      
+      <div class="step">
+        <div class="step-number"></div>
+        <div class="step-content">
+          <h4>开始截图</h4>
+          <p>点击「开始截图」按钮，扩展将自动执行截图任务</p>
+        </div>
+      </div>
+    </div>
 
-    <h3>插件使用帮助</h3>
+    <h2>核心功能</h2>
+
+    <div class="feature-card">
+      <h4>📷 单页截图</h4>
+      <ul>
+        <li>直接点击「开始截图」，不设置循环次数即可截取当前页面</li>
+        <li>支持 PNG 和 JPG 两种格式选择</li>
+        <li>可调节压缩质量以控制文件大小</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h4>🔄 多页循环截图</h4>
+      <ul>
+        <li>设置<span class="highlight">循环次数</span>自动截取指定数量的页面</li>
+        <li>勾选<span class="highlight">循环到终止</span>后持续截图直到检测到终止元素</li>
+        <li>可自定义<span class="highlight">截图间隔</span>（毫秒），确保页面完全加载</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h4>🔍 元素选择器捕获</h4>
+      <ul>
+        <li>点击选择器输入框右侧的<span class="highlight">🔍</span>按钮</li>
+        <li>鼠标变为十字准星，移动到目标元素上</li>
+        <li>点击元素自动生成 CSS 选择器并填充</li>
+        <li>按<span class="highlight">ESC</span>键可取消拾取</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h4>⚙️ 高级输出设置</h4>
+      <ul>
+        <li><span class="highlight">图片格式</span>: PNG（无损）或 JPG（有损压缩）</li>
+        <li><span class="highlight">压缩质量</span>: 10%-100% 可调节，越低文件越小</li>
+        <li><span class="highlight">合并为长图</span>: 截图完成后自动合并为一张长图片</li>
+        <li><span class="highlight">失败重试</span>: 截图失败时自动重试，最多可设置10次</li>
+      </ul>
+    </div>
+
+    <div class="feature-card">
+      <h4>⏸️ 任务控制</h4>
+      <ul>
+        <li><span class="highlight">暂停</span>: 截图过程中可随时暂停任务</li>
+        <li><span class="highlight">停止</span>: 可随时终止当前截图任务</li>
+        <li>实时显示截图进度和状态</li>
+      </ul>
+    </div>
+
+    <h2>浏览器设置建议</h2>
+
+    <div class="images-grid">
+      <div>
+        <img src="images/DownloadSetting.png" alt="下载设置截图">
+        <p style="text-align: center; font-size: 13px; color: #6b7280;">下载设置</p>
+      </div>
+      <div>
+        <img src="images/NeverSleep.png" alt="关闭自动睡眠设置截图">
+        <p style="text-align: center; font-size: 13px; color: #6b7280;">电源设置</p>
+      </div>
+    </div>
+
+    <div class="note-box">
+      <h4>💡 重要提示</h4>
+      <p><strong>下载设置</strong>: 请确保浏览器已设置好下载路径，并取消勾选「询问保存位置」选项。点击扩展面板右上角的 ⚙️ 按钮可快速打开设置页面。</p>
+      <p style="margin-top: 8px;"><strong>电源设置</strong>: 长时间截图任务建议关闭电脑的自动睡眠和自动息屏功能，避免任务被中断。</p>
+    </div>
+
+    <h2>常见问题</h2>
+
+    <h3>Q: 截图空白或不全怎么办？</h3>
+    <p>A: 尝试以下方法：</p>
     <ul>
-      <li>点击"截图"按钮开始截图</li>
-      <li>设置循环次数以自动截取多个页面</li>
-      <li>勾选"循环到终止"将持续截图直到遇到终止元素</li>
-      <li>可自定义"下一题按钮选择器"和"终止元素选择器"</li>
-      <li>请确保浏览器已设置好下载路径，并取消勾选"询问保存位置"选项</li>
-      <li>为确保截图过程不被中断，请关闭电脑的自动睡眠和自动息屏功能</li>
+      <li>增加<span class="highlight">截图间隔</span>时间，给页面更多加载时间</li>
+      <li>确保目标页面在截图时处于可见区域</li>
+      <li>检查页面是否有动态内容需要等待</li>
     </ul>
 
-    <p class="note">看完帮助后可直接关闭此窗口</p>
+    <h3>Q: 翻页失败怎么办？</h3>
+    <p>A: 请检查：</p>
+    <ul>
+      <li>下一页按钮选择器是否正确（使用 🔍 重新拾取）</li>
+      <li>页面是否已到达最后一页</li>
+      <li>按钮元素是否被动态加载</li>
+    </ul>
+
+    <h3>Q: 下载被浏览器拦截？</h3>
+    <p>A: 这是浏览器的安全机制。请：</p>
+    <ul>
+      <li>确保已关闭「询问保存位置」选项</li>
+      <li>如果弹出下载拦截提示，请点击「允许」</li>
+      <li>v2.0 版本已优化下载逻辑，减少拦截概率</li>
+    </ul>
+
+    <h3>Q: 选择器拾取不准确？</h3>
+    <p>A: 自动生成的选择器可能不够精确，您可以：</p>
+    <ul>
+      <li>手动修改选择器文本，使其更精确</li>
+      <li>尝试拾取父级或子级元素</li>
+      <li>使用浏览器开发者工具（F12）验证选择器</li>
+    </ul>
+
+    <h2>更新日志</h2>
+    
+    <div class="feature-card">
+      <h4>v2.0.0 (最新版本)</h4>
+      <ul>
+        <li>✨ 新增: 截图格式选择（PNG/JPG）</li>
+        <li>✨ 新增: 图片压缩功能，可调节压缩质量</li>
+        <li>✨ 新增: 长图合并功能，自动合并多页截图</li>
+        <li>✨ 新增: 截图间隔自定义配置</li>
+        <li>✨ 新增: 失败重试机制</li>
+        <li>✨ 新增: 暂停/停止按钮，随时控制任务</li>
+        <li>✨ 新增: 实时进度显示和状态反馈</li>
+        <li>🎨 重构: 全新现代化 UI 设计</li>
+        <li>🔧 优化: 元素选择器生成算法，更精准</li>
+        <li>🔧 优化: 下载逻辑，减少浏览器拦截</li>
+        <li>🔧 优化: 全局异常捕获，提升稳定性</li>
+        <li>🔧 修复: 页面加载不全导致的截图异常</li>
+      </ul>
+    </div>
 
     <div class="star-request">
-      <a href="https://github.com/ShuShuHong/MultiScreenshot" target="_blank">求star⭐</a>
+      <a href="https://github.com/ShuShuHong/MultiScreenshot" target="_blank">
+        ⭐ 去 GitHub 点个 Star 支持一下
+      </a>
+      <p style="margin-top: 16px; color: #6b7280; font-size: 14px;">
+        遇到问题或有新功能建议？欢迎在 GitHub 提交 Issue
+      </p>
     </div>
   </div>
 </body>

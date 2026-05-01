@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "页面截图工具",
-  "version": "1.0",
-  "description": "一个简单的页面截图工具",
+  "name": "MultiScreenshot 页面截图工具",
+  "version": "2.0",
+  "description": "一个功能强大的页面截图工具，支持单页截图、多页循环截图、自动翻页、智能终止、元素选择器捕获等功能",
   "icons": {
     "16": "images/icon16.png",
     "48": "images/icon48.png",
@@ -18,11 +18,25 @@
   },
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "downloads",
+    "tabs",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_end"
+    }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["downloadHelp.html", "images/DownloadSetting.png"],
+      "resources": ["downloadHelp.html", "images/DownloadSetting.png", "images/NeverSleep.png"],
       "matches": ["<all_urls>"]
     }
   ]
