@@ -5,9 +5,6 @@ const ScreenshotTaskManager = {
     isStopped: false,
     currentIndex: 0,
     totalCount: 0,
-    screenshots: [],
-    retryCount: 0,
-    maxRetries: 3,
     tabId: null,
     settings: null
   },
@@ -42,16 +39,6 @@ const ScreenshotTaskManager = {
             break;
           case 'getTaskState':
             sendResponse(this.getTaskState());
-            break;
-          case 'downloadImage':
-            this.downloadImage(request.dataUrl, request.filename, request.tabId)
-              .then(() => sendResponse({ success: true }))
-              .catch(err => sendResponse({ success: false, error: err.message }));
-            break;
-          case 'mergeLongImage':
-            this.mergeLongImage(request.screenshots, request.format, request.quality)
-              .then(result => sendResponse({ success: true, dataUrl: result }))
-              .catch(err => sendResponse({ success: false, error: err.message }));
             break;
           default:
             sendResponse({ error: 'Unknown action' });
@@ -139,9 +126,6 @@ const ScreenshotTaskManager = {
       isStopped: false,
       currentIndex: 0,
       totalCount: 0,
-      screenshots: [],
-      retryCount: 0,
-      maxRetries: 3,
       tabId: null,
       settings: null
     };
@@ -149,92 +133,6 @@ const ScreenshotTaskManager = {
 
   getTaskState() {
     return { ...this.taskState };
-  },
-
-  async downloadImage(dataUrl, filename, tabId) {
-    return new Promise((resolve, reject) => {
-      const blob = this.dataUrlToBlob(dataUrl);
-      const url = URL.createObjectURL(blob);
-      
-      chrome.downloads.download({
-        url: url,
-        filename: filename,
-        saveAs: false
-      }, (downloadId) => {
-        if (chrome.runtime.lastError) {
-          console.error('Download error:', chrome.runtime.lastError);
-          reject(new Error(chrome.runtime.lastError.message));
-        } else {
-          console.log('Download started with ID:', downloadId);
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-          resolve(downloadId);
-        }
-      });
-    });
-  },
-
-  dataUrlToBlob(dataUrl) {
-    const parts = dataUrl.split(';base64,');
-    const contentType = parts[0].split(':')[1];
-    const raw = window.atob(parts[1]);
-    const rawLength = raw.length;
-    const uInt8Array = new Uint8Array(rawLength);
-    
-    for (let i = 0; i < rawLength; ++i) {
-      uInt8Array[i] = raw.charCodeAt(i);
-    }
-    
-    return new Blob([uInt8Array], { type: contentType });
-  },
-
-  async mergeLongImage(screenshots, format = 'png', quality = 0.9) {
-    return new Promise((resolve, reject) => {
-      try {
-        const canvas = new OffscreenCanvas(1, 1);
-        const ctx = canvas.getContext('2d');
-        
-        const images = [];
-        let totalHeight = 0;
-        let maxWidth = 0;
-        
-        const loadPromises = screenshots.map((dataUrl, index) => {
-          return new Promise((resolveImg, rejectImg) => {
-            const img = new Image();
-            img.onload = () => {
-              images[index] = img;
-              totalHeight += img.height;
-              if (img.width > maxWidth) maxWidth = img.width;
-              resolveImg();
-            };
-            img.onerror = rejectImg;
-            img.src = dataUrl;
-          });
-        });
-        
-        Promise.all(loadPromises).then(() => {
-          canvas.width = maxWidth;
-          canvas.height = totalHeight;
-          
-          let currentY = 0;
-          images.forEach(img => {
-            ctx.drawImage(img, 0, currentY, img.width, img.height);
-            currentY += img.height;
-          });
-          
-          const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png';
-          canvas.convertToBlob({ type: mimeType, quality: quality }).then(blob => {
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              resolve(reader.result);
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(blob);
-          }).catch(reject);
-        }).catch(reject);
-      } catch (error) {
-        reject(error);
-      }
-    });
   },
 
   notifyPopup(message) {

@@ -14,6 +14,15 @@
 
     elements: {},
 
+    specialUrls: [
+      'chrome://',
+      'chrome-search://',
+      'chrome-extension://',
+      'edge://',
+      'about:',
+      'chrome.google.com/webstore'
+    ],
+
     init() {
       console.log('MultiScreenshot Popup initialized');
       this.cacheElements();
@@ -155,6 +164,10 @@
       });
     },
 
+    isSpecialUrl(url) {
+      return this.specialUrls.some(prefix => url.toLowerCase().includes(prefix.toLowerCase()));
+    },
+
     getSettings() {
       return {
         loopCount: parseInt(this.elements.loopCount.value) || 2,
@@ -232,24 +245,12 @@
         return;
       }
 
-      try {
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          func: (type) => {
-            return new Promise((resolve) => {
-              if (chrome && chrome.runtime && chrome.runtime.sendMessage) {
-                chrome.runtime.sendMessage({
-                  action: 'startElementCapture',
-                  selectorType: type
-                }, () => resolve(true));
-              } else {
-                resolve(false);
-              }
-            });
-          },
-          args: [selectorType]
-        });
+      if (this.isSpecialUrl(tab.url)) {
+        this.showToast('当前页面不支持元素拾取', 'warning');
+        return;
+      }
 
+      try {
         await chrome.tabs.sendMessage(tab.id, {
           action: 'startElementCapture',
           selectorType: selectorType
@@ -259,7 +260,24 @@
         window.close();
       } catch (error) {
         console.error('Failed to start element capture:', error);
-        this.showToast('启动元素捕获失败: ' + error.message, 'error');
+        
+        try {
+          await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            files: ['content.js', 'content.css']
+          });
+          
+          await chrome.tabs.sendMessage(tab.id, {
+            action: 'startElementCapture',
+            selectorType: selectorType
+          });
+          
+          this.showToast('请在页面上点击目标元素（按 ESC 取消）', 'info');
+          window.close();
+        } catch (injectError) {
+          console.error('Failed to inject content script:', injectError);
+          this.showToast('无法在当前页面操作，请尝试其他页面', 'error');
+        }
       }
     },
 
@@ -272,7 +290,11 @@
         return;
       }
 
-      this.currentTab = tab;
+      if (this.isSpecialUrl(tab.url)) {
+        this.showToast('当前页面不支持截图，请尝试其他页面', 'warning');
+        return;
+      }
+
       const settings = this.getSettings();
       
       if (!settings.loopUntilEnd && !settings.nextButtonSelector && settings.loopCount > 1) {
@@ -280,6 +302,7 @@
         return;
       }
 
+      this.currentTab = tab;
       this.screenshots = [];
       this.isRunning = true;
       this.isPaused = false;
@@ -311,6 +334,10 @@
         for (let attempt = 0; attempt < maxRetries; attempt++) {
           try {
             const dataUrl = await this.takeSingleScreenshot(tab);
+            
+            if (!dataUrl || dataUrl.length < 100) {
+              throw new Error('截图数据为空');
+            }
             
             let processedDataUrl = dataUrl;
             if (settings.enableCompression && settings.compressionQuality < 1) {
@@ -375,10 +402,12 @@
           }
         }
 
-        const clickResult = await this.clickNextButton(tab, settings.nextButtonSelector);
-        if (!clickResult.success) {
-          this.showToast('翻页失败: ' + (clickResult.error || '未知错误'), 'error');
-          break;
+        if (settings.nextButtonSelector) {
+          const clickResult = await this.clickNextButton(tab, settings.nextButtonSelector);
+          if (!clickResult.success) {
+            this.showToast('翻页失败: ' + (clickResult.error || '未知错误'), 'error');
+            break;
+          }
         }
 
         await ScreenshotUtils.sleep(settings.screenshotInterval);
@@ -435,31 +464,55 @@
       });
     },
 
+    dataUrlToBlob(dataUrl) {
+      const parts = dataUrl.split(';base64,');
+      const contentType = parts[0].split(':')[1];
+      const raw = atob(parts[1]);
+      const rawLength = raw.length;
+      const uInt8Array = new Uint8Array(rawLength);
+      
+      for (let i = 0; i < rawLength; ++i) {
+        uInt8Array[i] = raw.charCodeAt(i);
+      }
+      
+      return new Blob([uInt8Array], { type: contentType });
+    },
+
     async downloadScreenshot(dataUrl, filename) {
+      console.log('Downloading:', filename);
+      
       try {
-        const result = await new Promise((resolve, reject) => {
-          chrome.runtime.sendMessage({
-            action: 'downloadImage',
-            dataUrl: dataUrl,
-            filename: filename
-          }, (response) => {
+        const blob = this.dataUrlToBlob(dataUrl);
+        const url = URL.createObjectURL(blob);
+        
+        await new Promise((resolve, reject) => {
+          chrome.downloads.download({
+            url: url,
+            filename: filename,
+            saveAs: false
+          }, (downloadId) => {
             if (chrome.runtime.lastError) {
-              reject(chrome.runtime.lastError);
-            } else if (response && response.success) {
-              resolve(response);
+              console.error('Chrome download error:', chrome.runtime.lastError);
+              reject(new Error(chrome.runtime.lastError.message));
             } else {
-              reject(new Error(response?.error || 'Download failed'));
+              console.log('Download started with ID:', downloadId);
+              resolve(downloadId);
             }
           });
         });
-        return result;
+        
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        return { success: true };
+        
       } catch (error) {
-        console.warn('Background download failed, using fallback:', error);
+        console.warn('Chrome downloads API failed, using fallback:', error);
         return this.fallbackDownload(dataUrl, filename);
       }
     },
 
     async fallbackDownload(dataUrl, filename) {
+      console.log('Using fallback download method');
+      
       return new Promise((resolve) => {
         const link = document.createElement('a');
         link.download = filename;
@@ -467,7 +520,8 @@
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        setTimeout(resolve, 100);
+        
+        setTimeout(resolve, 200);
       });
     },
 
@@ -538,6 +592,11 @@
           : { success: false, error: '执行失败' };
       } catch (error) {
         console.error('Click next button error:', error);
+        
+        if (error.message && error.message.includes('cannot be scripted')) {
+          return { success: false, error: '当前页面不支持脚本操作' };
+        }
+        
         return { success: false, error: error.message };
       }
     },
@@ -560,10 +619,27 @@
               setTimeout(() => resolve(true), timeout);
             });
           },
-          args: [5000]
+          args: [3000]
         });
       } catch (error) {
         console.warn('Wait for page load error:', error);
+      }
+    },
+
+    async mergeLongImages(settings) {
+      if (this.screenshots.length < 2) {
+        return null;
+      }
+
+      try {
+        return await ScreenshotUtils.mergeLongImages(
+          this.screenshots,
+          settings.imageFormat,
+          settings.compressionQuality
+        );
+      } catch (error) {
+        console.error('Merge long image error:', error);
+        throw error;
       }
     },
 
@@ -584,21 +660,21 @@
           this.updateProgress(this.currentIndex, this.totalCount, '正在合并长图...');
           this.updateStatus('合并中...');
           
-          const mergedDataUrl = await ScreenshotUtils.mergeLongImages(
-            this.screenshots,
-            settings.imageFormat,
-            settings.compressionQuality
-          );
+          const mergedDataUrl = await this.mergeLongImages(settings);
           
-          const mergedFilename = ScreenshotUtils.generateFilename(
-            this.currentTab ? this.currentTab.title : 'merged',
-            '长图',
-            settings.imageFormat,
-            Date.now()
-          ).replace('_长图_', '_合并长图_');
-          
-          await this.downloadScreenshot(mergedDataUrl, mergedFilename);
-          this.showToast(`已完成 ${screenshotCount} 张截图并生成长图`, 'success');
+          if (mergedDataUrl) {
+            const mergedFilename = ScreenshotUtils.generateFilename(
+              this.currentTab ? this.currentTab.title : 'merged',
+              '长图',
+              settings.imageFormat,
+              Date.now()
+            ).replace('_长图_', '_合并长图_');
+            
+            await this.downloadScreenshot(mergedDataUrl, mergedFilename);
+            this.showToast(`已完成 ${screenshotCount} 张截图并生成长图`, 'success');
+          } else {
+            this.showToast(`已完成 ${screenshotCount} 张截图`, 'success');
+          }
         } catch (error) {
           console.error('Merge long image error:', error);
           this.showToast(`已完成 ${screenshotCount} 张截图（长图合并失败）`, 'warning');
